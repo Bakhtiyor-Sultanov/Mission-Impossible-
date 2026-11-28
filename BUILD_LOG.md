@@ -293,10 +293,21 @@ Watched many videos and still didn't get it, so I worked through it with numbers
 - Current gains (55 mm props): Kp 0.292, Ki 0.085, Kd 0.066.
 - Code: [firmware/main.py](firmware/main.py).
 
+## 🏁 Nov 28 — First flight
+
+**Milestone.** Two weeks after the first motor spun (Nov 14), the drone flew under its own power: battery only, throttle from the phone remote, a slack safety line tied to a frame overhead just in case.
+
+▶ [Video: first flight](media/videos/v17-first-flight.mp4)
+
+- It lifts itself and holds level. Hover at ~70% on the slider = **~56% motor power** (the slider is scaled to an 80% cap), on a tired battery.
+- It slowly drifts sideways. Expected: the PID holds the *angle*, nothing measures *position*. Part of it is probably calibration — I calibrate holding the drone in my hand, so "level" is wherever my hand was.
+- What got it here: `tau = 1.0` (no more self-excited wobble), 55 mm props (no brownouts), the yaw controller, and a stand that no longer lies.
+
 ---
 
 ## Next
 
+- Calibrate on a level surface, not in my hand; add trim
 - 5 V boost module for the board → back to 75 mm props
 - Throttle-dependent gains (TPA) and a low-pass filter on the D term
 - MPU6050 on foam tape instead of hot glue

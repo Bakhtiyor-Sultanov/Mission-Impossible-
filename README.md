@@ -4,6 +4,8 @@ A palm-sized quadcopter built from individual components: my own motor-driver bo
 
 <img src="media/photos/17-3d-printed-frame.jpg" width="420" alt="The drone on its 3D-printed frame, on the lab bench">
 
+> 🏁 **Nov 28, 2026 — first flight under its own power:** [watch](media/videos/v17-first-flight.mp4)
+>
 > 📹 Video: _link coming soon_ · 📓 Full story: [BUILD_LOG.md](BUILD_LOG.md) · 💥 Everything that went wrong: [FAILURES.md](FAILURES.md)
 
 ## Why
@@ -17,7 +19,8 @@ A palm-sized quadcopter built from individual components: my own motor-driver bo
 - ✅ Gyro + accelerometer angle (complementary filter), MPU's built-in low-pass filter on
 - ✅ PID on roll and pitch, P on yaw — the drone holds level and no longer spins
 - ✅ Phone remote: the drone runs its own Wi-Fi and a web page with a joystick, throttle, STOP and live PID sliders
-- ✅ Runs on battery with 55 mm props, full throttle without the board rebooting
+- ✅ Runs on battery with 55 mm props, top throttle (80%) without the board rebooting
+- 🏁 **First flight (Nov 28):** took off on battery from the phone remote, on a slack safety line, held itself level — hovers at ~56% motor power on a tired battery
 - 🔧 PID tuning (close, not final) — see [FAILURES #24–29](FAILURES.md)
 - ⬜ 5 V boost module for the board → back to 75 mm props
 - ⬜ TPA, D-term filter, first free hover
@@ -88,6 +91,8 @@ The real drone came out 3–6 g heavier than the estimate — wires, solder and 
 ## Videos
 
 Click a title to watch.
+
+- 🏁 **[First flight](media/videos/v17-first-flight.mp4)** — Nov 28, late at night in the lab. Battery only, throttle from the browser remote, a slack safety line tied to a frame overhead. It lifts itself, holds level and drifts slowly — no position sensors yet ([why it drifts](FAILURES.md)).
 
 - **[First motor spinning](media/videos/v01-first-motor-spin.mp4)** — The first time a motor spun from my own code: XIAO ESP32-S3 → DRV8833 → 8520 motor with a prop, MicroPython running on the laptop next to it.
 - **[First MPU6050 readings](media/videos/v08-mpu6050-work.mp4)** — The MPU6050 on a breadboard. I move it by hand and the acceleration (g), rotation (°/s) and temperature change live in the ViperIDE terminal.
