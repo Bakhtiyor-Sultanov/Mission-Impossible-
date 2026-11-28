@@ -107,6 +107,54 @@ My first four-motor mixer gave motors 1 and 3 the same signs.
 The code's comment said M1 is front-right and the numbering goes counter-clockwise. On the real frame it starts at another corner and goes clockwise. The mixer was right — every correction just went to the wrong motor, so the numbers looked like nonsense and I blamed the gyro and the PID first.
 → Label every motor on the frame with its number and pin. Check the mapping one motor at a time (`20 0 0 0`) before trusting any PID output. Fix the order in `PINS`, never the formulas.
 
+## Tuning and flying (Nov 23–28)
+
+**24. The wobble — the biggest problem so far** · Nov 23–28
+The drone would hold level for a second, then start swinging on its own; push it and it swung even harder before settling. Two causes:
+- **The filter trusted the accelerometer too much.** With `tau = 0.05` the angle came almost entirely from the accelerometer — and an accelerometer can't tell tilt from motion. Every swing looked like a tilt, the PID "corrected" it and pushed the swing further. (Earlier, on Nov 23, motor vibration in the accelerometer made it jump ±10° — the MPU's built-in 21 Hz filter fixed that.)
+- **Battery voltage.** On 75 mm props the wobble was much worse; on 55 mm props it shrank a lot. See #25.
+
+→ `tau = 1.0`: the gyro leads, the accelerometer only slowly removes drift. The self-excited wobble disappeared.
+
+▶ Now: [55 mm props, on a short string held by hand — much calmer](media/videos/v14-steady-on-55mm-props.mp4) (Nov 28)
+
+**25. The battery couldn't keep up** · Nov 24–28
+On USB everything worked. On the battery alone the ESP32 rebooted somewhere around half throttle, and full throttle was out of reach. The 75 mm props pull so much current that the 1S battery sags below what the board needs — and the Wi-Fi radio adds its own current spikes. A 1000 µF capacitor on the BAT pads raised the limit a little, but didn't fix it.
+
+<img src="media/photos/32-capacitor-on-bat-pads.jpg" width="260" alt="1000 µF capacitor soldered next to the XIAO, 75 mm props"> <img src="media/photos/33-55mm-props-capacitor-on-scale.jpg" width="260" alt="The drone with red 55 mm props; bags of 75 mm props in front">
+
+→ Switched to 55 mm props: much less current, no reboots, full throttle from the phone, takeoff at ~60%. Still about 50/50 once the battery is getting low. Ordered a tiny 5 V boost module (SX1308) so the board gets its own steady 5 V, whatever the motors do to the battery.
+
+**26. The test stand was lying** · Nov 24–25
+The drone hung on a tight string and was tied to it; it bounced on the string, and the string pumped the swinging back in. On another day the USB cable was pulling it sideways so hard that the front motors had to run 17% higher than the rear just to stay level. Some of what I took for PID problems were really stand problems.
+
+<img src="media/photos/29-one-axis-rig-on-wire.jpg" width="220" alt="One-axis rig: the drone on a wire stretched between two bottles"> <img src="media/photos/31-kitchen-string-rig.jpg" width="220" alt="The drone hanging from a string across the kitchen"> <img src="media/photos/34-prop-cuts.jpg" width="220" alt="Cuts on my hand from the props, the rig in the background">
+
+→ A loose, non-stretchy string held from one point, no USB cable — and check the motor balance in the phone telemetry, not on the cable. (The props bite, too.)
+
+▶ [The one-axis wire stand in action](media/videos/v15-one-axis-wire-rig.mp4) (Nov 24)
+
+**27. Spinning around its own axis** · Nov 26
+The drone slowly turned around the vertical axis and was almost impossible to control. Two motors spin clockwise, two counter-clockwise; their reaction torques only cancel if the thrusts are equal — and they never are.
+→ Added a yaw controller: P on the gyro's rotation speed (`gz`), speeding up one diagonal pair and slowing the other. First try spun it *faster* — the gyro's sign was the opposite of what the mixer expected. One minus sign later, it stopped turning.
+
+▶ [Working on yaw: 75 mm props, hanging on a string in the kitchen](media/videos/v13-yaw-tuning-on-string.mp4) (Nov 26)
+
+**28. No phone control** · Nov 24–25
+The ESP-Drone app on my iPhone never connected. I decoded its protocol (UDP + CRTP) and a test script did receive its packets, but the app kept saying "network not connected" even when the phone was on the drone's Wi-Fi.
+→ Built my own remote: the drone runs its own Wi-Fi and serves a web page; Safari shows a joystick, a throttle bar, a STOP button and live PID sliders over a WebSocket. No packets for 0.5 s → throttle 0.
+
+▶ [The remote in the browser, drone on the string](media/videos/v16-phone-remote-in-browser.mp4) (Nov 26)
+
+**29. PID tuning takes forever** · ongoing
+Every change to the hardware (props, battery, the stand) changes the right gains. Current values on 55 mm props: Kp 0.292, Ki 0.085, Kd 0.066, tau 1.0 — close, not final.
+
+### Still open
+- 75 mm props: waiting for the 5 V boost module (and maybe a battery with a real 30C+)
+- Throttle-dependent gains (TPA) and a filter on the D term
+- MPU6050 is still held by hot glue — move it to foam tape
+- Drifting sideways: normal without position sensors (ToF + optical flow later)
+
 ## Not filmed
 
 Most of these happened at 2 a.m. and I didn't think to film them. From now on: film first, fix second.

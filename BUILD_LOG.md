@@ -244,14 +244,60 @@ Watched many videos and still didn't get it, so I worked through it with numbers
 - **Lesson:** label each motor on the frame with its number and pin *before* writing the mixer, and test the mapping one motor at a time.
 - Status: still checking the forward/back axis.
 
+## Nov 23–24 — Accelerometer, filter, first tuning on a stand
+
+- Learned the accelerometer from scratch: at rest it only sees gravity, so `atan2` of two axes gives the tilt. Calibrated the "level" offset on a flat table.
+- **Complementary filter:** the gyro angle drifts, the accelerometer angle is noisy — mix them, trusting the gyro short-term and the accelerometer long-term.
+- The angle jumped ±10° from motor vibration → turned on the MPU6050's built-in low-pass filter (21 Hz).
+- One-axis stand: the drone on a wire between two bottles. Tuned Kp 0.342, Ki 0.15, Kd 0.111 — it held level at all throttles on the stand.
+
+<img src="media/photos/29-one-axis-rig-on-wire.jpg" width="300" alt="The drone on a wire between two bottles — the one-axis stand">
+
+▶ [Video: the one-axis wire stand](media/videos/v15-one-axis-wire-rig.mp4)
+
+## Nov 24–25 — Control from the phone
+
+- Tried the ESP-Drone app (iPhone). Decoded its protocol (UDP to port 2390, CRTP packets + checksum) and received its packets, but the app kept saying "network not connected".
+- **Built my own remote instead:** the drone starts its own Wi-Fi network and serves a web page. In Safari: throttle bar, joystick for tilt, a big STOP button, live telemetry, and sliders to change the PID gains in flight.
+▶ [Video: the remote in the browser](media/videos/v16-phone-remote-in-browser.mp4)
+
+- Safety: motors only spin once the remote is connected *and* throttle has been at 0 first; lose the link for 0.5 s → throttle 0. The code now starts by itself from `main.py` and calibrates on power-up.
+
+## Nov 24–28 — It worked on USB, not on the battery
+
+- On battery alone the board rebooted around half throttle. Cause: 75 mm props draw a lot of current, the 1S battery sags, and the ESP32 (plus its Wi-Fi) drops out.
+- A 1000 µF capacitor on the BAT pads helped a little.
+- **55 mm props fixed it for now:** no reboots, full throttle from the phone, takeoff around 60%, and the small jitter disappeared too. Ordered a 5 V boost module (SX1308) to go back to 75 mm.
+
+<img src="media/photos/33-55mm-props-capacitor-on-scale.jpg" width="300" alt="The drone with 55 mm props and the 1000 µF capacitor">
+
+## Nov 25 — The stand was lying
+
+- A tight string and the USB cable were adding their own forces: the string bounced the drone, the cable pulled it sideways (the front motors ran 17% higher just to fight it).
+- Now: a loose string held from one point, no cable, and balance checked on the phone telemetry.
+
+<img src="media/photos/30-rig-with-usb-cable.jpg" width="260" alt="The drone on the wire stand with the USB cable still plugged in"> <img src="media/photos/31-kitchen-string-rig.jpg" width="260" alt="The drone hanging from a string across the kitchen">
+
+## Nov 26 — Yaw
+
+- The drone kept turning around its vertical axis. Added a yaw controller: P on the gyro's rotation speed, one diagonal pair faster, the other slower (it doesn't tilt the drone or change total thrust).
+- First try made it spin faster — wrong sign. Fixed with one minus. Now it doesn't turn.
+- ▶ [Video: working on yaw, on a string in the kitchen](media/videos/v13-yaw-tuning-on-string.mp4)
+
+## Nov 28 — The wobble was the filter
+
+- The drone kept starting to swing by itself. On the PID panel I noticed `tau` had ended up at **0.05** — the angle was coming almost entirely from the accelerometer, which reads every swing as a tilt.
+- `tau = 1.0` → the self-excited wobble is gone.
+- ▶ Now: [55 mm props on a short string](media/videos/v14-steady-on-55mm-props.mp4)
+- Current gains (55 mm props): Kp 0.292, Ki 0.085, Kd 0.066.
+- Code: [firmware/main.py](firmware/main.py).
+
 ---
 
 ## Next
 
-- Test stand: drone on a stick, one axis free, props on, low throttle → tune Kp, then Kd, then Ki
-- Reset the piggy bank at low throttle; startup delay before motors arm
-- Accelerometer + gyro → complementary filter (no drift)
-- Frame v2 (wire channels), final wiring with strain relief
-- Yaw control, throttle from a phone over Wi-Fi
-- First tethered hover → free hover
+- 5 V boost module for the board → back to 75 mm props
+- Throttle-dependent gains (TPA) and a low-pass filter on the D term
+- MPU6050 on foam tape instead of hot glue
+- First free hover without a string
 - Log everything (angles, rates, motor commands) — training data for RL later

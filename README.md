@@ -11,17 +11,16 @@ A palm-sized quadcopter built from individual components: my own motor-driver bo
 1. **Learn by building.** I want to understand every layer of a drone — power electronics, sensors, control — instead of flashing someone else's firmware.
 2. **A platform for reinforcement learning.** Once it flies on a classic PID controller, the next step is to train a control policy in simulation (PyFlyt / Gymnasium) and run it on the ESP32-S3 on board. Long-term goal: a drone that recovers from hits and can land after losing a motor.
 
-## Where it is now (Nov 23, 2026)
+## Where it is now (Nov 28, 2026)
 
 - ✅ Self-built 4-channel MOSFET motor driver on a 4×4 piece of perfboard
-- ✅ All four motors controlled independently from MicroPython
-- ✅ Tilt angle from the gyroscope, calibrated (drift ~0.33°/min)
-- ✅ PID (roll + pitch) running on the ESP32, mixing into four motors — tilt the drone and the right motors respond
-- ✅ Frame v1: cardboard mock-up, then 3D-printed (Bambu Lab, ~20 min)
-- 🔧 Fixing the motor numbering on the frame (code and frame disagreed — [FAILURES #23](FAILURES.md))
-- ⬜ Test stand + PID tuning with props on
-- ⬜ Complementary filter (accelerometer + gyro)
-- ⬜ Frame v2 (better wire channels), first hover
+- ✅ Gyro + accelerometer angle (complementary filter), MPU's built-in low-pass filter on
+- ✅ PID on roll and pitch, P on yaw — the drone holds level and no longer spins
+- ✅ Phone remote: the drone runs its own Wi-Fi and a web page with a joystick, throttle, STOP and live PID sliders
+- ✅ Runs on battery with 55 mm props, full throttle without the board rebooting
+- 🔧 PID tuning (close, not final) — see [FAILURES #24–29](FAILURES.md)
+- ⬜ 5 V boost module for the board → back to 75 mm props
+- ⬜ TPA, D-term filter, first free hover
 - ⬜ RL policy trained in simulation, deployed on the drone
 
 ## Hardware
@@ -32,7 +31,7 @@ A palm-sized quadcopter built from individual components: my own motor-driver bo
 | IMU | MPU6050 (GY-521) | Accelerometer + gyroscope over I2C |
 | Motor drivers | 4× AO3400A MOSFET + SS34 diode + 10 kΩ, on one 4×4 perfboard | Replaced DRV8833 modules, which lost almost half the thrust on 1S (see below) |
 | Motors | 4× 8520 coreless brushed (2 CW, 2 CCW) | Standard for micro quads, ~5.1 g each |
-| Propellers | 55 mm, 75 mm to be tested | |
+| Propellers | 55 mm now; 75 mm drew too much current (see FAILURES #25) | |
 | Battery | 1S LiPo, 15.5 g (measured) | 3.7 V, PH2.0 connector |
 | Bulk capacitor | 1000 µF 10 V | Absorbs voltage dips when motors start |
 
@@ -64,6 +63,7 @@ MicroPython on the ESP32-S3. The flight loop may move to C++ later for speed.
 | [firmware/gyro_angle.py](firmware/gyro_angle.py) | Gyro calibration + tilt angle from rotation rate |
 | [firmware/pid_one_axis.py](firmware/pid_one_axis.py) | PID on one axis, two motor outputs, anti-windup |
 | [firmware/pid_4motors.py](firmware/pid_4motors.py) | Roll + pitch PID mixed into four motors, safety stops, status LED |
+| [firmware/main.py](firmware/main.py) | **Current flight code.** Complementary filter, roll/pitch PID + yaw, own Wi-Fi + phone remote in the browser (joystick, STOP, live PID sliders), link-loss failsafe |
 
 How the PID works, with numbers: [docs/PID_NOTES.md](docs/PID_NOTES.md)
 
@@ -95,6 +95,10 @@ Click a title to watch.
 - **[Testing my 4-channel driver board](media/videos/v05-driver-board-testing.mp4)** — The finished board on the bench with the multimeter next to it: checking the connections and the channels before the motors go on.
 - **[Motors one by one on the cardboard frame](media/videos/v07-cardboard-motor-sequence.mp4)** — The motors spin in turn while I point at each one — checking which number is which corner and which way each motor spins.
 - **[Props on, on the cardboard frame](media/videos/v12-cardboard-props-spinning.mp4)** — Same frame with props on and the battery on board — checking the motors and wires hold up with real load.
+- **[The one-axis wire stand](media/videos/v15-one-axis-wire-rig.mp4)** — The drone threaded on a wire between two bottles, PID running, values printing on the laptop. Only one axis can move (Nov 24).
+- **[Working on yaw](media/videos/v13-yaw-tuning-on-string.mp4)** — 75 mm props, hanging from a string in the kitchen, throttle from the browser remote, while I was adding the yaw controller ([FAILURES #27](FAILURES.md)) (Nov 26).
+- **[The browser remote](media/videos/v16-phone-remote-in-browser.mp4)** — The drone's own Wi-Fi and web page: throttle bar, joystick, STOP, PID sliders (Nov 26).
+- **[55 mm props, on a short string](media/videos/v14-steady-on-55mm-props.mp4)** — After switching to 55 mm props: hanging from a short string held by hand, it stays much calmer (Nov 28).
 
 ## Photos
 

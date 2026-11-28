@@ -6,10 +6,10 @@ Board labels are **not** GPIO numbers. MicroPython uses GPIO numbers.
 
 | XIAO label | GPIO | Used for |
 |---|---|---|
-| D7 | 44 | Motor signal, slot 1 in `PINS` |
+| D5 | 6 | Motor signal, slot 1 in `PINS` |
 | D8 | 7 | Motor signal, slot 2 |
-| D4 | 5 | Motor signal, slot 3 |
-| D5 | 6 | Motor signal, slot 4 |
+| D7 | 44 | Motor signal, slot 3 |
+| D4 | 5 | Motor signal, slot 4 |
 | D10 | 9 | I2C SDA → MPU6050 |
 | D9 | 8 | I2C SCL → MPU6050 |
 | 3V3 | — | MPU6050 VCC |
@@ -17,7 +17,7 @@ Board labels are **not** GPIO numbers. MicroPython uses GPIO numbers.
 | BAT+ / BAT− (back pads) | — | 1S battery, when not on USB |
 | — | 21 | Built-in user LED (on at 0): status light in `pid_4motors.py` |
 
-In code: `PINS = [44, 7, 5, 6]` and `I2C(0, sda=Pin(9), scl=Pin(8))`.
+In code ([main.py](../firmware/main.py), Nov 28): `PINS = [6, 7, 44, 5]` and `I2C(0, sda=Pin(9), scl=Pin(8))`.
 
 **Which slot is which corner** is set only by the order of `PINS`. `mix()` in [pid_4motors.py](../firmware/pid_4motors.py) expects the slots in this order (top view, nose forward): **front-right, front-left, rear-left, rear-right**. If a slot spins the wrong corner, reorder `PINS` — don't change the formulas. Check with [motors_manual.py](../firmware/motors_manual.py): `20 0 0 0` must spin the front-right motor. (Nov 23: this is exactly what was wrong — see [FAILURES #23](../FAILURES.md).)
 
