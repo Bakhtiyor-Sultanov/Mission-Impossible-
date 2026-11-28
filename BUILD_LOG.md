@@ -259,6 +259,7 @@ Watched many videos and still didn't get it, so I worked through it with numbers
 
 - Tried the ESP-Drone app (iPhone). Decoded its protocol (UDP to port 2390, CRTP packets + checksum) and received its packets, but the app kept saying "network not connected".
 - **Built my own remote instead:** the drone starts its own Wi-Fi network and serves a web page. In Safari: throttle bar, joystick for tilt, a big STOP button, live telemetry, and sliders to change the PID gains in flight.
+
 ▶ [Video: the remote in the browser](media/videos/v16-phone-remote-in-browser.mp4)
 
 - Safety: motors only spin once the remote is connected *and* throttle has been at 0 first; lose the link for 0.5 s → throttle 0. The code now starts by itself from `main.py` and calibrates on power-up.
