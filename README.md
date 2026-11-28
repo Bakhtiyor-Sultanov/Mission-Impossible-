@@ -4,7 +4,9 @@ A palm-sized quadcopter built from individual components: my own motor-driver bo
 
 <img src="media/photos/17-3d-printed-frame.jpg" width="420" alt="The drone on its 3D-printed frame, on the lab bench">
 
-> 🏁 **Nov 28, 2026 — first flight under its own power:** [watch](media/videos/v17-first-flight.mp4)
+> 🏁 **Nov 28, 2026 — first flight under its own power**
+>
+> <a href="media/videos/v17-first-flight.mp4"><img src="media/thumbs/v17-first-flight.jpg" width="240" alt="First flight"></a>
 >
 > 📹 Video: _link coming soon_ · 📓 Full story: [BUILD_LOG.md](BUILD_LOG.md) · 💥 Everything that went wrong: [FAILURES.md](FAILURES.md)
 
@@ -90,20 +92,30 @@ The real drone came out 3–6 g heavier than the estimate — wires, solder and 
 
 ## Videos
 
-Click a title to watch.
+In order. Tap a picture to watch.
 
-- 🏁 **[First flight](media/videos/v17-first-flight.mp4)** — Nov 28, late at night in the lab. Battery only, throttle from the browser remote, a slack safety line tied to a frame overhead. It lifts itself, holds level and drifts slowly — no position sensors yet ([why it drifts](FAILURES.md)).
+<table>
+<tr><td align="center" valign="top"><a href="media/videos/v01-first-motor-spin.mp4"><img src="media/thumbs/v01-first-motor-spin.jpg" width="200" alt="First motor spinning"></a><br><b>First motor spinning</b><br>Nov 14</td><td align="center" valign="top"><a href="media/videos/v08-mpu6050-work.mp4"><img src="media/thumbs/v08-mpu6050-work.jpg" width="200" alt="First MPU6050 readings"></a><br><b>First MPU6050 readings</b><br>Nov 16</td><td align="center" valign="top"><a href="media/videos/v03-thrust-test-on-scale.mp4"><img src="media/thumbs/v03-thrust-test-on-scale.jpg" width="200" alt="Thrust test on a kitchen scale"></a><br><b>Thrust test on a kitchen scale</b><br>~Nov 17</td></tr>
+<tr><td align="center" valign="top"><a href="media/videos/v05-driver-board-testing.mp4"><img src="media/thumbs/v05-driver-board-testing.jpg" width="200" alt="Testing my driver board"></a><br><b>Testing my driver board</b><br>Nov 19</td><td align="center" valign="top"><a href="media/videos/v07-cardboard-motor-sequence.mp4"><img src="media/thumbs/v07-cardboard-motor-sequence.jpg" width="200" alt="Motors one by one"></a><br><b>Motors one by one</b><br>~Nov 20</td><td align="center" valign="top"><a href="media/videos/v12-cardboard-props-spinning.mp4"><img src="media/thumbs/v12-cardboard-props-spinning.jpg" width="200" alt="Props on, cardboard frame"></a><br><b>Props on, cardboard frame</b><br>~Nov 20</td></tr>
+<tr><td align="center" valign="top"><a href="media/videos/v15-one-axis-wire-rig.mp4"><img src="media/thumbs/v15-one-axis-wire-rig.jpg" width="200" alt="One-axis wire stand"></a><br><b>One-axis wire stand</b><br>Nov 24</td><td align="center" valign="top"><a href="media/videos/v16-phone-remote-in-browser.mp4"><img src="media/thumbs/v16-phone-remote-in-browser.jpg" width="200" alt="The browser remote"></a><br><b>The browser remote</b><br>Nov 26</td><td align="center" valign="top"><a href="media/videos/v13-yaw-tuning-on-string.mp4"><img src="media/thumbs/v13-yaw-tuning-on-string.jpg" width="200" alt="Working on yaw"></a><br><b>Working on yaw</b><br>Nov 26</td></tr>
+<tr><td align="center" valign="top"><a href="media/videos/v14-steady-on-55mm-props.mp4"><img src="media/thumbs/v14-steady-on-55mm-props.jpg" width="200" alt="55 mm props, short string"></a><br><b>55 mm props, short string</b><br>Nov 28</td><td align="center" valign="top"><a href="media/videos/v17-first-flight.mp4"><img src="media/thumbs/v17-first-flight.jpg" width="200" alt="🏁 First flight"></a><br><b>🏁 First flight</b><br>Nov 28</td></tr>
+</table>
 
-- **[First motor spinning](media/videos/v01-first-motor-spin.mp4)** — The first time a motor spun from my own code: XIAO ESP32-S3 → DRV8833 → 8520 motor with a prop, MicroPython running on the laptop next to it.
-- **[First MPU6050 readings](media/videos/v08-mpu6050-work.mp4)** — The MPU6050 on a breadboard. I move it by hand and the acceleration (g), rotation (°/s) and temperature change live in the ViperIDE terminal.
-- **[Thrust test on a kitchen scale](media/videos/v03-thrust-test-on-scale.mp4)** — Motor with a prop on a holder, pushing on the scale — the number on the scale is the thrust. This test showed the DRV8833 was losing almost half of it (~20 g vs ~35 g).
-- **[Testing my 4-channel driver board](media/videos/v05-driver-board-testing.mp4)** — The finished board on the bench with the multimeter next to it: checking the connections and the channels before the motors go on.
-- **[Motors one by one on the cardboard frame](media/videos/v07-cardboard-motor-sequence.mp4)** — The motors spin in turn while I point at each one — checking which number is which corner and which way each motor spins.
-- **[Props on, on the cardboard frame](media/videos/v12-cardboard-props-spinning.mp4)** — Same frame with props on and the battery on board — checking the motors and wires hold up with real load.
-- **[The one-axis wire stand](media/videos/v15-one-axis-wire-rig.mp4)** — The drone threaded on a wire between two bottles, PID running, values printing on the laptop. Only one axis can move (Nov 24).
-- **[Working on yaw](media/videos/v13-yaw-tuning-on-string.mp4)** — 75 mm props, hanging from a string in the kitchen, throttle from the browser remote, while I was adding the yaw controller ([FAILURES #27](FAILURES.md)) (Nov 26).
-- **[The browser remote](media/videos/v16-phone-remote-in-browser.mp4)** — The drone's own Wi-Fi and web page: throttle bar, joystick, STOP, PID sliders (Nov 26).
-- **[55 mm props, on a short string](media/videos/v14-steady-on-55mm-props.mp4)** — After switching to 55 mm props: hanging from a short string held by hand, it stays much calmer (Nov 28).
+<details><summary>What's in each video</summary>
+
+- **First motor spinning** (Nov 14) — The first time a motor spun from my own code: XIAO ESP32-S3 → DRV8833 → 8520 motor with a prop.
+- **First MPU6050 readings** (Nov 16) — The MPU6050 on a breadboard; I move it and acceleration, rotation and temperature change live in the terminal.
+- **Thrust test on a kitchen scale** (~Nov 17) — Motor pushing on the scale — the number is the thrust. Showed the DRV8833 was losing almost half of it.
+- **Testing my driver board** (Nov 19) — The finished 4-channel board with the multimeter: checking connections and channels before the motors go on.
+- **Motors one by one** (~Nov 20) — On the cardboard frame: which number is which corner, which way each motor spins.
+- **Props on, cardboard frame** (~Nov 20) — Same frame with props and battery — do the motors and wires hold up under real load.
+- **One-axis wire stand** (Nov 24) — The drone on a wire between two bottles, PID running. Only one axis can move.
+- **The browser remote** (Nov 26) — The drone's own Wi-Fi and web page: throttle bar, joystick, STOP, PID sliders.
+- **Working on yaw** (Nov 26) — 75 mm props, hanging from a string in the kitchen, while adding the yaw controller.
+- **55 mm props, short string** (Nov 28) — After switching to 55 mm props: much calmer on a short string held by hand.
+- **🏁 First flight** (Nov 28) — Battery only, phone remote, a slack safety line overhead. Lifts itself, holds level, drifts slowly — no position sensors yet.
+
+</details>
 
 ## Photos
 

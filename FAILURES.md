@@ -116,6 +116,8 @@ The drone would hold level for a second, then start swinging on its own; push it
 
 → `tau = 1.0`: the gyro leads, the accelerometer only slowly removes drift. The self-excited wobble disappeared.
 
+<a href="media/videos/v14-steady-on-55mm-props.mp4"><img src="media/thumbs/v14-steady-on-55mm-props.jpg" width="160"></a>
+
 ▶ Now: [55 mm props, on a short string held by hand — much calmer](media/videos/v14-steady-on-55mm-props.mp4) (Nov 28)
 
 **25. The battery couldn't keep up** · Nov 24–28
@@ -132,17 +134,23 @@ The drone hung on a tight string and was tied to it; it bounced on the string, a
 
 → A loose, non-stretchy string held from one point, no USB cable — and check the motor balance in the phone telemetry, not on the cable. (The props bite, too.)
 
+<a href="media/videos/v15-one-axis-wire-rig.mp4"><img src="media/thumbs/v15-one-axis-wire-rig.jpg" width="160"></a>
+
 ▶ [The one-axis wire stand in action](media/videos/v15-one-axis-wire-rig.mp4) (Nov 24)
 
 **27. Spinning around its own axis** · Nov 26
 The drone slowly turned around the vertical axis and was almost impossible to control. Two motors spin clockwise, two counter-clockwise; their reaction torques only cancel if the thrusts are equal — and they never are.
 → Added a yaw controller: P on the gyro's rotation speed (`gz`), speeding up one diagonal pair and slowing the other. First try spun it *faster* — the gyro's sign was the opposite of what the mixer expected. One minus sign later, it stopped turning.
 
+<a href="media/videos/v13-yaw-tuning-on-string.mp4"><img src="media/thumbs/v13-yaw-tuning-on-string.jpg" width="160"></a>
+
 ▶ [Working on yaw: 75 mm props, hanging on a string in the kitchen](media/videos/v13-yaw-tuning-on-string.mp4) (Nov 26)
 
 **28. No phone control** · Nov 24–25
 The ESP-Drone app on my iPhone never connected. I decoded its protocol (UDP + CRTP) and a test script did receive its packets, but the app kept saying "network not connected" even when the phone was on the drone's Wi-Fi.
 → Built my own remote: the drone runs its own Wi-Fi and serves a web page; Safari shows a joystick, a throttle bar, a STOP button and live PID sliders over a WebSocket. No packets for 0.5 s → throttle 0.
+
+<a href="media/videos/v16-phone-remote-in-browser.mp4"><img src="media/thumbs/v16-phone-remote-in-browser.jpg" width="160"></a>
 
 ▶ [The remote in the browser, drone on the string](media/videos/v16-phone-remote-in-browser.mp4) (Nov 26)
 

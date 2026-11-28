@@ -27,6 +27,8 @@ Started with zero power-electronics knowledge. Considered a ready-made ESP32 dro
 - **Bug:** I used `Pin(0)`. On the XIAO ESP32-S3, the label **D0 is GPIO1** — GPIO0 is the BOOT button pin. Changed to `Pin(1)` and the motor spun.
 - **Learned:** board labels (D0, D1…) and GPIO numbers are not the same thing.
 
+<a href="media/videos/v01-first-motor-spin.mp4"><img src="media/thumbs/v01-first-motor-spin.jpg" width="160"></a>
+
 ▶ [Video: first motor spinning](media/videos/v01-first-motor-spin.mp4)
 *The first time a motor spun from my own code: XIAO ESP32-S3 → DRV8833 → 8520 motor with a prop, MicroPython running on the laptop next to it.*
 
@@ -65,6 +67,8 @@ Started with zero power-electronics knowledge. Considered a ready-made ESP32 dro
 
 <img src="media/photos/28-first-mpu-readings.jpg" width="360" alt="ViperIDE showing the first accelerometer, gyro and temperature readings">
 
+<a href="media/videos/v08-mpu6050-work.mp4"><img src="media/thumbs/v08-mpu6050-work.jpg" width="160"></a>
+
 ▶ [Video: working with the MPU6050](media/videos/v08-mpu6050-work.mp4)
 *The MPU6050 on a breadboard. I move it by hand and the acceleration (g), rotation (°/s) and temperature change live in the ViperIDE terminal.*
 
@@ -80,6 +84,8 @@ One 8520 motor + 55 mm prop on a kitchen scale (motor upside down, pushing the s
 Almost half the thrust was lost in the driver. On a 1S battery (3.7–4.2 V), the DRV8833's internal switches (~0.36 Ω in the current path) eat the voltage the motor needs. Four motors × 20 g ≈ 80 g of thrust for a ~55 g drone — barely 1.5 : 1, not enough to fly with control.
 
 - **Lesson:** a part can be "rated for 3 A" and still be the wrong part — check its resistance at *your* voltage.
+
+<a href="media/videos/v03-thrust-test-on-scale.mp4"><img src="media/thumbs/v03-thrust-test-on-scale.jpg" width="160"></a>
 
 ▶ [Video: thrust test on the kitchen scale](media/videos/v03-thrust-test-on-scale.mp4)
 *Motor with a prop on a holder, pushing on the scale — the number on the scale is the thrust.*
@@ -130,6 +136,8 @@ Goal: all four drivers on one tiny board, battery connected once.
 |---|---|
 | <img src="media/photos/14-driver-board-top.jpg" width="260"> | <img src="media/photos/15-driver-board-back.jpg" width="260"> |
 
+<a href="media/videos/v05-driver-board-testing.mp4"><img src="media/thumbs/v05-driver-board-testing.jpg" width="160"></a>
+
 ▶ [Video: testing the driver board](media/videos/v05-driver-board-testing.mp4)
 *The finished board on the bench with the multimeter next to it: checking the connections and the channels before the motors go on.*
 
@@ -157,6 +165,8 @@ Goal: all four drivers on one tiny board, battery connected once.
 - Ran the motors one after another on it: all four work, and the wires don't get ripped out when they're pulled.
 
 <img src="media/photos/16-cardboard-frame.jpg" width="320" alt="Cardboard X frame with four motors, held in front of the frame v1 model on screen">
+
+<a href="media/videos/v07-cardboard-motor-sequence.mp4"><img src="media/thumbs/v07-cardboard-motor-sequence.jpg" width="160"></a> <a href="media/videos/v12-cardboard-props-spinning.mp4"><img src="media/thumbs/v12-cardboard-props-spinning.jpg" width="160"></a>
 
 ▶ [Video: motors spinning one by one on the cardboard frame](media/videos/v07-cardboard-motor-sequence.mp4) · [with props on](media/videos/v12-cardboard-props-spinning.mp4)
 *First video: the motors spin in turn while I point at each one — which number is which corner, which way each spins. Second: props on and the battery on board.*
@@ -253,12 +263,16 @@ Watched many videos and still didn't get it, so I worked through it with numbers
 
 <img src="media/photos/29-one-axis-rig-on-wire.jpg" width="300" alt="The drone on a wire between two bottles — the one-axis stand">
 
+<a href="media/videos/v15-one-axis-wire-rig.mp4"><img src="media/thumbs/v15-one-axis-wire-rig.jpg" width="160"></a>
+
 ▶ [Video: the one-axis wire stand](media/videos/v15-one-axis-wire-rig.mp4)
 
 ## Nov 24–25 — Control from the phone
 
 - Tried the ESP-Drone app (iPhone). Decoded its protocol (UDP to port 2390, CRTP packets + checksum) and received its packets, but the app kept saying "network not connected".
 - **Built my own remote instead:** the drone starts its own Wi-Fi network and serves a web page. In Safari: throttle bar, joystick for tilt, a big STOP button, live telemetry, and sliders to change the PID gains in flight.
+
+<a href="media/videos/v16-phone-remote-in-browser.mp4"><img src="media/thumbs/v16-phone-remote-in-browser.jpg" width="160"></a>
 
 ▶ [Video: the remote in the browser](media/videos/v16-phone-remote-in-browser.mp4)
 
@@ -283,19 +297,28 @@ Watched many videos and still didn't get it, so I worked through it with numbers
 
 - The drone kept turning around its vertical axis. Added a yaw controller: P on the gyro's rotation speed, one diagonal pair faster, the other slower (it doesn't tilt the drone or change total thrust).
 - First try made it spin faster — wrong sign. Fixed with one minus. Now it doesn't turn.
-- ▶ [Video: working on yaw, on a string in the kitchen](media/videos/v13-yaw-tuning-on-string.mp4)
+
+<a href="media/videos/v13-yaw-tuning-on-string.mp4"><img src="media/thumbs/v13-yaw-tuning-on-string.jpg" width="160"></a>
+
+▶ [Video: working on yaw, on a string in the kitchen](media/videos/v13-yaw-tuning-on-string.mp4)
 
 ## Nov 28 — The wobble was the filter
 
 - The drone kept starting to swing by itself. On the PID panel I noticed `tau` had ended up at **0.05** — the angle was coming almost entirely from the accelerometer, which reads every swing as a tilt.
 - `tau = 1.0` → the self-excited wobble is gone.
-- ▶ Now: [55 mm props on a short string](media/videos/v14-steady-on-55mm-props.mp4)
+
+<a href="media/videos/v14-steady-on-55mm-props.mp4"><img src="media/thumbs/v14-steady-on-55mm-props.jpg" width="160"></a>
+
+▶ Now: [55 mm props on a short string](media/videos/v14-steady-on-55mm-props.mp4)
+
 - Current gains (55 mm props): Kp 0.292, Ki 0.085, Kd 0.066.
 - Code: [firmware/main.py](firmware/main.py).
 
 ## 🏁 Nov 28 — First flight
 
 **Milestone.** Two weeks after the first motor spun (Nov 14), the drone flew under its own power: battery only, throttle from the phone remote, a slack safety line tied to a frame overhead just in case.
+
+<a href="media/videos/v17-first-flight.mp4"><img src="media/thumbs/v17-first-flight.jpg" width="160"></a>
 
 ▶ [Video: first flight](media/videos/v17-first-flight.mp4)
 
