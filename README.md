@@ -15,17 +15,18 @@ A palm-sized quadcopter built from individual components: my own motor-driver bo
 1. **Learn by building.** I want to understand every layer of a drone — power electronics, sensors, control — instead of flashing someone else's firmware.
 2. **A platform for reinforcement learning.** Once it flies on a classic PID controller, the next step is to train a control policy in simulation (PyFlyt / Gymnasium) and run it on the ESP32-S3 on board. Long-term goal: a drone that recovers from hits and can land after losing a motor.
 
-## Where it is now (Nov 28, 2026)
+## Where it is now (Dec 3, 2026)
 
 - ✅ Self-built 4-channel MOSFET motor driver on a 4×4 piece of perfboard
 - ✅ Gyro + accelerometer angle (complementary filter), MPU's built-in low-pass filter on
-- ✅ PID on roll and pitch, P on yaw — the drone holds level and no longer spins
-- ✅ Phone remote: the drone runs its own Wi-Fi and a web page with a joystick, throttle, STOP and live PID sliders
+- ✅ PID on roll and pitch with throttle-dependent gains (TPA, derived on paper); P + I on yaw
+- ✅ Phone remote: the drone runs its own Wi-Fi and a web page with a joystick, throttle + yaw, STOP, live PID sliders and a calibrate button
 - ✅ Runs on battery with 55 mm props, top throttle (80%) without the board rebooting
-- 🏁 **First flight (Nov 28):** took off on battery from the phone remote, on a slack safety line, held itself level — hovers at ~56% motor power on a tired battery
-- 🔧 PID tuning (close, not final) — see [FAILURES #24–29](FAILURES.md)
+- 🏁 **First flight (Nov 28)** on a slack safety line, holding level
+- 🏁 **First free flight (Dec 3)** — no string, hard to control, but it flies
+- ⬜ Clean takeoff (I term off until liftoff), D-term filter, a steady hover on video
+- ⬜ Rewrite the flight code from scratch, on my own
 - ⬜ 5 V boost module for the board → back to 75 mm props
-- ⬜ TPA, D-term filter, first free hover
 - ⬜ RL policy trained in simulation, deployed on the drone
 
 ## Hardware
@@ -68,7 +69,7 @@ MicroPython on the ESP32-S3. The flight loop may move to C++ later for speed.
 | [firmware/gyro_angle.py](firmware/gyro_angle.py) | Gyro calibration + tilt angle from rotation rate |
 | [firmware/pid_one_axis.py](firmware/pid_one_axis.py) | PID on one axis, two motor outputs, anti-windup |
 | [firmware/pid_4motors.py](firmware/pid_4motors.py) | Roll + pitch PID mixed into four motors, safety stops, status LED |
-| [firmware/main.py](firmware/main.py) | **Current flight code.** Complementary filter, roll/pitch PID + yaw, own Wi-Fi + phone remote in the browser (joystick, STOP, live PID sliders), link-loss failsafe |
+| [firmware/main.py](firmware/main.py) | **Current flight code.** Complementary filter, roll/pitch PID with TPA, yaw P + I, own Wi-Fi + phone remote in the browser (joystick, throttle + yaw, STOP, live PID sliders, calibrate button), link-loss failsafe |
 
 How the PID works, with numbers: [docs/PID_NOTES.md](docs/PID_NOTES.md)
 
@@ -130,7 +131,7 @@ More in [media/](media/).
 ## Credits
 
 - The idea of making tiny single-MOSFET motor drivers came from MaxImagination's YouTube video *"Guide to making TINY Brushed Motor Drivers with MOSFETs"*. The 4-channel pinwheel layout on 4×4 holes is my own.
-- Built at the NYU Shanghai fab lab. Claude was my tutor along the way and helped with the drawings, these docs and parts of the code; the circuits, the soldering and the PID derivation are mine.
+- Built at the NYU Shanghai fab lab. Mine: the circuits, the soldering, the thrust tests, the PID, mixer, yaw and TPA derivations and the core of the flight loop. Claude was my tutor along the way: it explained the theory, helped me debug, made the 3D frame model and wrote these docs from my notes, the phone remote (Wi-Fi, web page, WebSocket), the calibrate button and the yaw-I fixes.
 
 ## What I learned so far
 

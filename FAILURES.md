@@ -157,9 +157,32 @@ The ESP-Drone app on my iPhone never connected. I decoded its protocol (UDP + CR
 **29. PID tuning takes forever** · ongoing
 Every change to the hardware (props, battery, the stand) changes the right gains. Current values on 55 mm props: Kp 0.292, Ki 0.085, Kd 0.066, tau 1.0 — close, not final.
 
+## Flying free (Dec 2–3)
+
+**30. Wobbling only at high throttle** · Dec 2
+Thrust grows like duty², so the same PID correction pushes ~2× harder at 70% than at 30%.
+→ TPA: gains ×1 up to 30%, ×30/throttle above. Derived on paper — see [BUILD_LOG](BUILD_LOG.md).
+
+**31. Fighting its own air** · Dec 2–3
+Near the floor, a table or a wall, the prop wash bounces back and shoves the drone around.
+→ Test away from surfaces; on takeoff, get through the first ~10 cm quickly.
+
+**32. Yaw that never reached zero** · Dec 3
+P-only yaw kept it turning at ~10 °/s: P needs an error to keep the motor pairs apart.
+→ I on yaw, capped at 10%.
+
+**33. "Level" that wasn't level** · Dec 3
+Calibrated in my hand, then on a table that isn't level, then flew from a floor that isn't either.
+→ Calibrate button on the phone, saved to the drone. Measure, turn 180°, measure, average.
+
+**34. I filling up on the floor** · Dec 3
+Above 15% throttle the I term was on while the drone still sat on the floor — at liftoff the motors were 34% vs 9% and it shot sideways.
+→ I only above 38% throttle. To check.
+
 ### Still open
+- At the 80% throttle cap the motors hit the ceiling and yaw control is lost
+- I-on-the-floor fix to verify; a low-pass filter on the D term
 - 75 mm props: waiting for the 5 V boost module (and maybe a battery with a real 30C+)
-- Throttle-dependent gains (TPA) and a filter on the D term
 - MPU6050 is still held by hot glue — move it to foam tape
 - Drifting sideways: normal without position sensors (ToF + optical flow later)
 

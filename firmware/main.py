@@ -23,23 +23,35 @@ STOP_ANGLE = 45
 MPU = 0x68
 throttle_tohold = 0
 
-Kp = 0.292           # Nov 28, 55 mm props — still being tuned
+Kp = 0.168
 Ki = 0.085
-Kd = 0.066
-Kyaw = 0.3           # yaw: P on rotation speed (°/s)
+Kd = 0.038
+
+Kyaw=0.45
+Kyaw_i=0.3
+YAW_I_MAX = 10          # I по yaw даёт не больше 10% мощности
+
 Kopilka_blocker = 15    # I даёт не больше 15% мощности
-I_MIN_THROTTLE = 15     # ниже этого газа копилка не копит и обнуляется
-ACC_TAU = 1.0           # за сколько секунд угол подтягивается к акселерометру
+I_MIN_THROTTLE = 38     # ниже этого газа копилка не копит и обнуляется
+ACC_TAU = 1          # за сколько секунд угол подтягивается к акселерометру
 PRINT_EVERY = 20        # печать раз в столько шагов цикла
+CAL_SAMPLES = 700       # калибровка с телефона: ~2 с замеров
+CAL_MAX_STD = 1.0       # если гироскоп «дрожит» сильнее (°/с) — дрон двигали, калибровка не принимается
+CAL_FILE = "calib.txt"  # сюда сохраняется калибровка, при включении читается отсюда
 
 # ========= Телефон (свой пульт в браузере) =========
 WIFI_NAME = "DRONE_Study_Project"
 WIFI_PASS = "12345678"
-MAX_TILT = 15           # стик до упора = наклон 15°
+MAX_TILT = 25           # стик до упора = наклон 25°
+MAX_YAW_RATE = 90       # газ-стик вбок до упора = поворот 90°/с
+STICK_YAW_SIGN = 1      # газ-стик вправо → нос вправо. Если наоборот — поставь -1
 STICK_PITCH_SIGN = 1    # стик вверх → нос вниз. Если наоборот — поставь -1
-STICK_ROLL_SIGN = -1    # стик вправо → правый бок вниз. Если наоборот — поставь 1
+STICK_ROLL_SIGN = 1    # стик вправо → правый бок вниз. Если наоборот — поставь 1
 LINK_TIMEOUT_MS = 500   # нет команд дольше → газ 0, моторы стоп
-Kob = 0.17           # constant scale on P for now (not real TPA yet)
+good_persentage=30
+def Kob(thrust): 
+    koef = 1 /(1 + (thrust/good_persentage)**10)**(1/10)
+    return koef
 # Оси гироскопа. Нужно: опустил нос → angle_x растёт; опустил левый бок → angle_y растёт
 SWAP_XY = True
 SIGN_X = -1
@@ -72,9 +84,12 @@ html,body{margin:0;height:100%;background:#111;color:#eee;font-family:-apple-sys
 #thr{position:absolute;left:30px;bottom:30px;width:90px;height:65vh;border-radius:16px;background:#222;border:2px solid #444}
 #fill{position:absolute;left:0;right:0;bottom:0;height:0;background:#2a7;border-radius:14px}
 #thrtxt{position:absolute;top:-26px;width:100%;text-align:center}
+#yawm{position:absolute;left:50%;bottom:-22px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:#fa3}
 #joy{position:absolute;right:30px;bottom:30px;width:65vh;height:65vh;border-radius:50%;background:#222;border:2px solid #444}
 #knob{position:absolute;width:36%;height:36%;left:32%;top:32%;border-radius:50%;background:#58f}
 #rot{display:none}
+#calbtn{position:absolute;left:84px;top:10px;padding:8px 14px;border-radius:10px;border:2px solid #fa3;background:#321;color:#fc8;font-size:16px;font-weight:bold}
+#msg{font-size:14px;color:#fc8;margin-top:2px}
 #pidbtn{position:absolute;left:12px;top:10px;padding:8px 14px;border-radius:10px;border:2px solid #58f;background:#123;color:#9bf;font-size:16px;font-weight:bold}
 #pid{display:none;position:absolute;left:140px;top:58px;width:calc(100vw - 65vh - 200px);box-sizing:border-box;background:#1b1b1b;border:2px solid #333;border-radius:14px;padding:6px 10px;z-index:5}
 .row{display:flex;align-items:center;gap:6px;height:34px}
@@ -84,15 +99,16 @@ html,body{margin:0;height:100%;background:#111;color:#eee;font-family:-apple-sys
 .row button{width:34px;height:28px;border-radius:8px;border:0;background:#333;color:#eee;font-size:18px}
 @media (orientation:portrait){#rot{display:flex;position:fixed;inset:0;background:#111;align-items:center;justify-content:center;font-size:22px;text-align:center;z-index:9}}
 </style></head><body>
-<div id="top"><span id="st">нет связи</span><div id="tel"></div></div>
-<div id="thr"><div id="thrtxt">газ 0%</div><div id="fill"></div></div>
+<div id="top"><span id="st">нет связи</span><div id="tel"></div><div id="msg"></div></div>
+<div id="thr"><div id="thrtxt">газ 0%</div><div id="fill"></div><div id="yawm"></div></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="stop">СТОП</button>
 <button id="pidbtn">PID</button>
+<button id="calbtn">КАЛИБР</button>
 <div id="pid"></div>
 <div id="rot">Поверни телефон<br>горизонтально</div>
 <script>
-var thr=0,rx=0,py=0,ws=null;
+var thr=0,rx=0,py=0,yw=0,ws=null;
 var st=document.getElementById('st'),tel=document.getElementById('tel');
 var thrEl=document.getElementById('thr'),fill=document.getElementById('fill'),thrtxt=document.getElementById('thrtxt');
 var joy=document.getElementById('joy'),knob=document.getElementById('knob');
@@ -112,7 +128,7 @@ function conn(){
 }
 conn();
 setInterval(function(){
-  if(ws&&ws.readyState==1)ws.send('C,'+thr.toFixed(3)+','+rx.toFixed(3)+','+py.toFixed(3));
+  if(ws&&ws.readyState==1)ws.send('C,'+thr.toFixed(3)+','+rx.toFixed(3)+','+py.toFixed(3)+','+yw.toFixed(3));
 },40);
 function showThr(){fill.style.height=(thr*100)+'%';thrtxt.textContent='газ '+Math.round(thr*100)+'%';}
 function bind(el,move,up){
@@ -123,11 +139,16 @@ function bind(el,move,up){
   el.addEventListener('pointerup',end);
   el.addEventListener('pointercancel',end);
 }
+var yawm=document.getElementById('yawm'),x0=null;
+function showYaw(){yawm.style.left=(50+yw*80)+'%';}
 bind(thrEl,function(e){
   var r=thrEl.getBoundingClientRect();
   thr=Math.max(0,Math.min(1,(r.bottom-e.clientY)/r.height));
-  showThr();
-});
+  if(x0===null)x0=e.clientX;                       // поворот считаем от места, где коснулся
+  var dx=e.clientX-x0;dx=Math.abs(dx)<10?0:dx-10*Math.sign(dx);   // мёртвая зона 10px
+  yw=Math.max(-1,Math.min(1,dx/70));               // вбок = поворот
+  showThr();showYaw();
+},function(){x0=null;yw=0;showYaw();});            // отпустил — поворот 0, газ остаётся
 bind(joy,function(e){
   var r=joy.getBoundingClientRect(),R=r.width/2;
   var dx=(e.clientX-r.left-R)/R,dy=(e.clientY-r.top-R)/R;
@@ -136,13 +157,13 @@ bind(joy,function(e){
   knob.style.left=(32+dx*32)+'%';knob.style.top=(32+dy*32)+'%';
 },function(){rx=0;py=0;knob.style.left='32%';knob.style.top='32%';});
 document.getElementById('stop').addEventListener('pointerdown',function(e){
-  thr=0;showThr();
+  thr=0;yw=0;showThr();showYaw();
   if(ws&&ws.readyState==1)ws.send('S');
   e.preventDefault();
 });
 
 // ---- PID панель ----
-var P=[['kp','Kp',0,1,0.002],['ki','Ki',0,0.5,0.005],['kd','Kd',0,0.3,0.001],['kob','Kob',0,0.8,0.01],['tau','tau',0.05,2,0.05]];
+var P=[['kp','Kp',0,1,0.002],['ki','Ki',0,0.5,0.005],['kd','Kd',0,0.3,0.001],['kob','Kob(throttle_tohold)',0,30,1],['tau','tau',0.05,2,0.05]];
 var V={},pidEl=document.getElementById('pid'),sendT=null;
 P.forEach(function(p){
   var row=document.createElement('div');row.className='row';
@@ -159,12 +180,17 @@ P.forEach(function(p){
 });
 function queue(){clearTimeout(sendT);sendT=setTimeout(function(){
   if(ws&&ws.readyState==1)ws.send('K,'+P.map(function(p){return V[p[0]].rg.value;}).join(','));},150);}
+var msgEl=document.getElementById('msg');
+document.getElementById('calbtn').addEventListener('pointerdown',function(e){
+  if(ws&&ws.readyState==1){ws.send('CAL');msgEl.textContent='калибровка… не трогай дрон';}
+  e.preventDefault();});
 document.getElementById('pidbtn').addEventListener('pointerdown',function(e){
   pidEl.style.display=pidEl.style.display=='block'?'none':'block';e.preventDefault();});
 var oldMsg=null;
 function hookMsg(){var f=ws.onmessage;ws.onmessage=function(e){
   var a=e.data.split(',');
   if(a[0]=='G'){P.forEach(function(p,i){V[p[0]].set(parseFloat(a[i+1]),false);});return;}
+  if(a[0]=='M'){msgEl.textContent=a.slice(1).join(',');return;}
   f(e);};}
 var oldConn=conn;conn=function(){oldConn();hookMsg();};
 hookMsg();
@@ -177,7 +203,7 @@ ap = network.WLAN(network.AP_IF)
 ap.active(True)
 ap.config(essid=WIFI_NAME, password=WIFI_PASS, channel=6)
 try:
-    ap.config(txpower=10)        # меньше всплесков тока; в комнате хватает
+    ap.config(txpower=6)        # меньше всплесков тока; в комнате хватает
 except Exception:
     pass
 ap.ifconfig(("192.168.43.42", "255.255.255.0", "192.168.43.42", "8.8.8.8"))
@@ -352,45 +378,39 @@ def read_gyro():
         gx, gy = gy, gx
     return SIGN_X * gx, SIGN_Y * gy, gz, ax_v, ay_v, az_v
 
-# ========= Калибровка (дрон стоит ровно, не трогать) =========
-print("Калибровка, не трогай дрон...")
-summa_x = 0
-summa_y = 0
-roll_sum = 0
-pitch_sum = 0
-yaw_sum=0
-length = 5000
-for _ in range(length):
-    gx, gy, gz, ax_v, ay_v, az_v = read_gyro()
-    summa_x += gx
-    summa_y += gy
-    roll_sum += math.atan2(ay_v, az_v) * -57.3
-    pitch_sum += math.atan2(ax_v, az_v) * 57.3
-    yaw_sum +=gz
-
-mpu_error_x = summa_x / length
-mpu_error_y = summa_y / length
-roll_error = roll_sum / length
-pitch_error = pitch_sum / length
-yaw_error = yaw_sum / length    # gz zero (bias), not an error
+# ========= Калибровка =========
+# При включении НЕ калибруемся. Берём сохранённое (calib.txt) или эти числа.
+# Новая калибровка — кнопка КАЛИБР на телефоне: дрон на ровной поверхности, моторы стоят.
+mpu_error_x = -1.6462914
+mpu_error_y = 1.4754375
+roll_error = 0.7521461
+pitch_error = 3.1156078
+yaw_error = -1.5268962
+try:
+    with open(CAL_FILE) as f:
+        mpu_error_x, mpu_error_y, roll_error, pitch_error, yaw_error = [float(v) for v in f.read().split(",")]
+    print("Калибровка из", CAL_FILE)
+except (OSError, ValueError):
+    print("Файла калибровки нет — беру числа из кода")
 
 print("mpu_error_x:", mpu_error_x, " mpu_error_y:", mpu_error_y)
-print("pitch_error:", pitch_error, " roll_error:", roll_error)
+print("pitch_error:", pitch_error, " roll_error:", roll_error, "yaw error", yaw_error)
 
 # ========= Миксер =========
 # px > 0 → передние (M1, M2) сильнее;  py > 0 → левые (M2, M3) сильнее
-def mix(px, py, yaw):
-    m1 = (throttle_tohold + px - py)+yaw*Kyaw   # правый перед
-    m2 = (throttle_tohold + px + py)-yaw*Kyaw  # левый перед
-    m3 = (throttle_tohold - px + py)+yaw*Kyaw   # левый зад
-    m4 = (throttle_tohold - px - py)-yaw*Kyaw   # правый зад
+def mix(px, py, yaw, yaw_i):
+    yw = yaw*Kyaw + yaw_i                       # P + I по yaw, знаки по диагоналям
+    m1 = (throttle_tohold + px - py) + yw   # правый перед
+    m2 = (throttle_tohold + px + py) - yw   # левый перед
+    m3 = (throttle_tohold - px + py) + yw   # левый зад
+    m4 = (throttle_tohold - px - py) - yw   # правый зад
     return [max(0, min(MAX_PCT, round(v, 1))) for v in (m1, m2, m3, m4)]
 
 def calc_L():
     return Kopilka_blocker / Ki if Ki > 0 else 0
 
 def show():
-    print(f"газ={throttle_tohold} Kp={Kp} Ki={Ki} Kd={Kd} Kob={Kob} tau={ACC_TAU}")
+    print(f"газ={throttle_tohold} Kp={Kp} Ki={Ki} Kd={Kd} Kob={Kob(throttle_tohold)} tau={ACC_TAU}")
 
 # ========= Команды из терминала (провод) =========
 cmd_buf = ""
@@ -427,6 +447,8 @@ angle_x = 0
 angle_y = 0
 kopilka_x = 0
 kopilka_y = 0
+kopilka_yaw = 0
+L_YAW = YAW_I_MAX / Kyaw_i if Kyaw_i > 0 else 0
 past = time.ticks_us()
 n = 0
 error = None
@@ -438,6 +460,9 @@ last_cmd = time.ticks_ms()
 t_tel = time.ticks_ms()
 target_pitch = 0
 target_roll = 0
+target_yaw = 0          # желаемая скорость поворота, °/с
+cal_left = 0            # >0 — идёт калибровка, столько замеров осталось
+cal_s = [0.0] * 8       # суммы: gx, gy, gz, roll, pitch, gx², gy², gz²
 
 print("Телефон: Wi-Fi " + WIFI_NAME + ", Safari → http://192.168.43.42 . Без пульта моторы не включатся.")
 print("пробел = стоп | команда + Enter: kp 0.3, ki 0, kd 0.05, tau 0.5, ?")
@@ -469,7 +494,18 @@ try:
                 phone_armed = False
                 target_pitch = 0
                 target_roll = 0
+                target_yaw = 0
                 print("СТОП с телефона")
+                continue
+            if msg == "CAL":
+                if phone_armed and throttle_tohold > 0:
+                    ws_send("M,сначала газ 0")
+                else:
+                    phone_armed = False             # после калибровки снова опусти газ в 0
+                    throttle_tohold = 0
+                    cal_left = CAL_SAMPLES
+                    cal_s = [0.0] * 8
+                    print("Калибровка с телефона, не трогай дрон...")
                 continue
             p = msg.split(",")
             if p[0] == "K" and len(p) == 6:          # новые PID с телефона
@@ -477,7 +513,7 @@ try:
                     new_ki = float(p[2])
                     Kp = float(p[1])
                     Kd = float(p[3])
-                    Kob = float(p[4])
+                    #Kob = float(p[4])
                     ACC_TAU = max(0.05, float(p[5]))
                     if new_ki != Ki:
                         Ki = new_ki
@@ -488,12 +524,13 @@ try:
                 except ValueError:
                     pass
                 continue
-            if p[0] != "C" or len(p) != 4:
+            if p[0] != "C" or len(p) not in (4, 5):
                 continue
             try:
                 thr = clamp(float(p[1]), 0, 1) * MAX_PCT
                 r = clamp(float(p[2]), -1, 1)
                 pt = clamp(float(p[3]), -1, 1)
+                yw = clamp(float(p[4]), -1, 1) if len(p) == 5 else 0
             except ValueError:
                 continue
             last_cmd = time.ticks_ms()
@@ -508,6 +545,7 @@ try:
                 throttle_tohold = round(thr, 1)
                 target_pitch = STICK_PITCH_SIGN * pt * MAX_TILT
                 target_roll = STICK_ROLL_SIGN * r * MAX_TILT
+                target_yaw = STICK_YAW_SIGN * yw * MAX_YAW_RATE
 
         # --- нет связи → стоп ---
         if phone and time.ticks_diff(time.ticks_ms(), last_cmd) > LINK_TIMEOUT_MS:
@@ -516,17 +554,45 @@ try:
             throttle_tohold = 0
             target_pitch = 0
             target_roll = 0
+            target_yaw = 0
             print("СВЯЗЬ ПОТЕРЯНА — газ 0")
 
         # --- гироскоп + акселерометр ---
         gx, gy, gz, ax_v, ay_v, az_v = read_gyro()
+        if cal_left > 0:                            # идёт калибровка с телефона
+            cal_s[0] += gx; cal_s[1] += gy; cal_s[2] += gz
+            cal_s[3] += math.atan2(ay_v, az_v) * -57.3
+            cal_s[4] += math.atan2(ax_v, az_v) * 57.3
+            cal_s[5] += gx * gx; cal_s[6] += gy * gy; cal_s[7] += gz * gz
+            cal_left -= 1
+            if cal_left == 0:
+                N = CAL_SAMPLES
+                mx, my, mz = cal_s[0] / N, cal_s[1] / N, cal_s[2] / N
+                std = max(math.sqrt(max(0, cal_s[5] / N - mx * mx)),
+                          math.sqrt(max(0, cal_s[6] / N - my * my)),
+                          math.sqrt(max(0, cal_s[7] / N - mz * mz)))
+                if std > CAL_MAX_STD:
+                    print("Калибровка НЕ принята: дрон двигался, разброс", std)
+                    ws_send("M,двигался (%.1f) — повтори" % std)
+                else:
+                    mpu_error_x, mpu_error_y, yaw_error = mx, my, mz
+                    roll_error, pitch_error = cal_s[3] / N, cal_s[4] / N
+                    angle_x = 0
+                    angle_y = 0
+                    try:
+                        with open(CAL_FILE, "w") as f:
+                            f.write("%f,%f,%f,%f,%f" % (mpu_error_x, mpu_error_y, roll_error, pitch_error, yaw_error))
+                    except OSError:
+                        pass
+                    print("Калибровка готова:", mpu_error_x, mpu_error_y, yaw_error, "| roll", roll_error, "pitch", pitch_error)
+                    ws_send("M,OK p%.2f r%.2f gz%.2f" % (pitch_error, roll_error, yaw_error))
         rate_x = gx - mpu_error_x
         rate_y = gy - mpu_error_y
         angle_x += rate_x * dt
         angle_y += rate_y * dt
         roll_angle = math.atan2(ay_v, az_v) * -57.3 - roll_error
         pitch_angle = math.atan2(ax_v, az_v) * 57.3 - pitch_error
-        yaw_angle = -(gz - yaw_error)   # yaw rate, °/s; minus: clockwise must speed up M1+M3
+        yaw_angle = target_yaw - (gz - yaw_error)   # ошибка скорости поворота: хочу − есть
         
         acc_share = min(dt / ACC_TAU, 0.2)
         angle_x = angle_x * (1 - acc_share) + pitch_angle * acc_share
@@ -544,20 +610,23 @@ try:
         if throttle_tohold < I_MIN_THROTTLE:
             kopilka_x = 0
             kopilka_y = 0
+            kopilka_yaw= 0
         else:
             kopilka_x = max(-L, min(L, kopilka_x + error_x * dt))
             kopilka_y = max(-L, min(L, kopilka_y + error_y * dt))
-
-        p_x = (Kp * error_x)-Kob*(Kp * error_x)
-        p_y = (Kp * error_y)-Kob*(Kp * error_y)
+            kopilka_yaw = max(-L_YAW, min(L_YAW, kopilka_yaw + yaw_angle * dt))
+            
+        p_x = Kob(throttle_tohold)*(Kp * error_x)
+        p_y = Kob(throttle_tohold)*(Kp * error_y)
         i_x = Ki * kopilka_x
         i_y = Ki * kopilka_y
-        d_x = Kd * rate_x
-        d_y = Kd * rate_y
-        out = mix(p_x + i_x + d_x, p_y + i_y + d_y, yaw_angle)
+        d_x = Kob(throttle_tohold)*(Kd * rate_x)
+        d_y = Kob(throttle_tohold)*(Kd * rate_y)
+        yaw_i = Kyaw_i*kopilka_yaw
+        out = mix(p_x + i_x + d_x, p_y + i_y + d_y, yaw_angle, yaw_i)
         
         # моторы крутятся ТОЛЬКО когда пульт подключён, готов и газ > 0
-        if MOTORS_ON and phone_armed and throttle_tohold > 0:
+        if MOTORS_ON and phone_armed and throttle_tohold > 0 and cal_left == 0:
             for m, pc in zip(motors, out):
                 m.duty_u16(int(pc / 100 * 65535))
         else:
@@ -565,6 +634,7 @@ try:
             out = [0, 0, 0, 0]
             kopilka_x = 0
             kopilka_y = 0
+            kopilka_yaw = 0
 
         # --- светодиод: горит = газ твой | часто = пульт есть, опусти газ | медленно = ждём пульт ---
         ms = time.ticks_ms()
@@ -584,7 +654,7 @@ try:
 
         n += 1
         if n % PRINT_EVERY == 0 and cmd_buf == "":
-            print(f"x {angle_x:5.1f} y {angle_y:5.1f} | I {i_x:5.1f} {i_y:5.1f} | dt {dt*1000:4.1f}мс | M {out[0]} {out[1]} {out[2]} {out[3]} | g {throttle_tohold} | цель {target_pitch:4.1f} {target_roll:4.1f} | {'тел' if phone_armed else ('ждёт газ 0' if phone else 'нет пульта')}")
+            print(f"x {angle_x:5.1f} y {angle_y:5.1f}, yaw{yaw_angle} | I {i_x:5.1f} {i_y:5.1f} Iyaw {yaw_i:5.1f} | dt {dt*1000:4.1f}мс | M {out[0]} {out[1]} {out[2]} {out[3]} | g {throttle_tohold} | цель {target_pitch:4.1f} {target_roll:4.1f} | {'тел' if phone_armed else ('ждёт газ 0' if phone else 'нет пульта')}")
 except Exception as e:
     error = e
 finally:

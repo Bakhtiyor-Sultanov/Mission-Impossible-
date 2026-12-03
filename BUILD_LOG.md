@@ -326,13 +326,39 @@ Watched many videos and still didn't get it, so I worked through it with numbers
 - It slowly drifts sideways. Expected: the PID holds the *angle*, nothing measures *position*. Part of it is probably calibration — I calibrate holding the drone in my hand, so "level" is wherever my hand was.
 - What got it here: `tau = 1.0` (no more self-excited wobble), 55 mm props (no brownouts), the yaw controller, and a stand that no longer lies.
 
----
 
-## Next
+## Dec 2 — Wobbling only at high throttle: TPA
 
-- Calibrate on a level surface, not in my hand; add trim
-- 5 V boost module for the board → back to 75 mm props
-- Throttle-dependent gains (TPA) and a low-pass filter on the D term
-- MPU6050 on foam tape instead of hot glue
-- First free hover without a string
-- Log everything (angles, rates, motor commands) — training data for RL later
+- At low throttle it held level. Higher up it started swinging by itself.
+- Why: thrust grows roughly with duty². +5% at 30% throttle adds 0.0325 of max thrust; the same +5% at 70% adds 0.0725 — **2.2× more**. The same PID correction pushes much harder at high throttle.
+- I worked the fix out on paper: gains ×1 up to ~30% motor power, ×(30 / throttle) above it — ½ at 60%, ⅓ at 90%. Several formulas failed one of the two targets before I got there.
+- In code I used a smooth version of the same curve: `1 / (1 + (thr/30)^10)^(1/10)` — about 1 below 30%, about 30/thr above. Applied to P and D, not I: I finds its own level, and scaling it would kick the drone every time the throttle moves.
+
+<img src="media/photos/35-tpa-notebook-1.jpg" width="230" alt="Notebook: first TPA formulas"> <img src="media/photos/36-tpa-notebook-2.jpg" width="230" alt="Notebook: the 33% and 66% targets"> <img src="media/photos/37-tpa-curve-sketches.jpg" width="300" alt="Notebook: sketches of the curve">
+
+## Dec 2–3 — The swinging on the string was its own air
+
+- Hanging close to the floor, a table or a wall, the air from the props bounces back into them and pushes the drone around at random. Hung away from surfaces, it was calm.
+- Same reason a real drone wobbles in the first ~10 cm after takeoff (ground effect, prop wash).
+
+## Dec 3 — Yaw needed an I term
+
+- The log showed that in hover the drone kept turning at **−8…−13 °/s**, with M2 always ~5% above M1.
+- Yaw was P-only. To hold a 3% difference between the motor pairs with Kyaw = 0.3, the error has to be 10 °/s — so it can only hold the motors apart *while* it is turning. Same as a crooked battery on roll: that's what I is for.
+- Added I on yaw, limited to 10% of motor power. My first version had three bugs (integrated the calibration constant instead of the error, gave all four motors the same sign, borrowed the roll limit); Claude fixed them.
+- Yaw from the stick: slide sideways on the throttle bar.
+
+## Dec 3 — Calibration
+
+- At rest the log read x 1.3°, y 2.9° instead of 0 — "level" in the code wasn't level.
+- New **calibrate** button on the phone: ~2 s of readings, rejected if the drone moved, saved to `calib.txt` on the drone and loaded at every start.
+- Gyro offset can be measured on any still surface. The accelerometer zero needs a level one — or: measure, turn the drone 180° in place, measure again, average. The table's tilt changes sign and cancels out.
+
+## 🏁 Dec 3 — First free flight
+
+**Milestone.** No string. Battery, phone remote, my TPA and the new yaw I. Hard to control, but it flew. (Video coming.)
+
+- Takeoff drifts to one side. The log showed why: at 22% throttle the drone still sat on the floor, but the I term (enabled above 15%) kept filling up against a tilt the floor wouldn't let it fix — M2 34% vs M4 9% at the moment it lifted off. I raised the threshold to 38%; still to check.
+- At full throttle (the 80% cap) M1 and M3 hit the ceiling, there's no room left for the yaw correction, and it spins at +28 °/s.
+
+Code: [firmware/main.py](firmware/main.py). The TPA formula and the I-threshold change are mine; the calibrate button, the yaw stick and the yaw-I fixes are Claude's.
